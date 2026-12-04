@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telco Churn AI — Predictive Dashboard</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(99, 102, 241, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem 4rem;
+    }
+
+    .wrapper {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    /* Bannière Hero */
+    .hero {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      margin-bottom: 2rem;
+      min-height: 220px;
+      display: flex;
+      align-items: flex-end;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.48;
+      filter: saturate(1.1);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(7, 13, 25, 0.95) 0%, rgba(7, 13, 25, 0.72) 55%, rgba(7, 13, 25, 0.25) 100%);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 2rem 2.2rem;
+      max-width: 680px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: 2rem;
+      line-height: 1.2;
+      background: linear-gradient(90deg, #ffffff, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    /* Carte principale Glassmorphism */
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin: 1.6rem 0 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title:first-of-type { margin-top: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(7, 13, 25, 0.85);
+      color: var(--text);
+      font-size: 0.92rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .btn-submit {
+      margin-top: 2rem;
+      width: 100%;
+      padding: 1rem;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 30px rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Panneau de résultat */
+    #resultCard {
+      display: none;
+      margin-top: 2rem;
+      padding: 1.5rem;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(7, 13, 25, 0.8);
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-layout {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .result-icon {
+      width: 84px;
+      height: 84px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .result-info { flex: 1; min-width: 240px; }
+
+    .result-title {
+      margin: 0 0 0.35rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .result-desc {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.4rem;
+      color: var(--muted);
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    .high-risk { border-color: rgba(239, 68, 68, 0.45) !important; }
+    .high-risk .result-title { color: #fca5a5; }
+    .high-risk .gauge-fill { background: linear-gradient(90deg, #f97316, #ef4444); }
+
+    .low-risk { border-color: rgba(34, 197, 94, 0.45) !important; }
+    .low-risk .result-title { color: #86efac; }
+    .low-risk .gauge-fill { background: linear-gradient(90deg, #10b981, #38bdf8); }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <!-- En-tête Hero -->
+    <header class="hero">
+      <img src="/static/images/hero.png" alt="Telco AI Analytics" onerror="this.style.display='none'" />
+      <div class="hero-content">
+        <div class="badge-row">
+          <span class="badge">Logistic Regression Pipeline</span>
+          <span class="badge">ROC-AUC 0.84</span>
+          <span class="badge">Recall 78.3%</span>
+        </div>
+        <h1>Telco Customer Churn AI</h1>
+        <p>Évaluez en temps réel la probabilité de résiliation d'un client télécom et anticipez les actions de rétention.</p>
+      </div>
+    </header>
+
+    <!-- Formulaire principal -->
+    <main class="card">
+      <form id="churnForm">
+        <div class="section-title">1. Contrat &amp; Facturation</div>
+        <div class="grid">
+          <div>
+            <label>Type de contrat</label>
+            <select name="Contract">
+              <option value="Month-to-month">Month-to-month</option>
+              <option value="One year">One year</option>
+              <option value="Two year">Two year</option>
+            </select>
+          </div>
+          <div>
+            <label>Ancienneté — Tenure (mois)</label>
+            <input type="number" name="tenure" value="6" min="0" max="72" required />
+          </div>
+          <div>
+            <label>Facture mensuelle ($)</label>
+            <input type="number" step="0.01" name="MonthlyCharges" value="85.5" required />
+          </div>
+          <div>
+            <label>Total facturé ($)</label>
+            <input type="number" step="0.01" name="TotalCharges" value="513.0" required />
+          </div>
+          <div>
+            <label>Mode de paiement</label>
+            <select name="PaymentMethod">
+              <option value="Electronic check">Electronic check</option>
+              <option value="Mailed check">Mailed check</option>
+              <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+              <option value="Credit card (automatic)">Credit card (automatic)</option>
+            </select>
+          </div>
+          <div>
+            <label>Facturation électronique</label>
+            <select name="PaperlessBilling">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">2. Services &amp; Abonnements</div>
+        <div class="grid">
+          <div>
+            <label>Service Internet</label>
+            <select name="InternetService">
+              <option value="Fiber optic">Fiber optic</option>
+              <option value="DSL">DSL</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Sécurité en ligne</label>
+            <select name="OnlineSecurity">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Support technique</label>
+            <select name="TechSupport">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Sauvegarde en ligne</label>
+            <select name="OnlineBackup">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Protection appareil</label>
+            <select name="DeviceProtection">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Streaming TV</label>
+            <select name="StreamingTV">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Streaming Films</label>
+            <select name="StreamingMovies">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No internet service">No internet service</option>
+            </select>
+          </div>
+          <div>
+            <label>Service téléphonique</label>
+            <select name="PhoneService">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Lignes multiples</label>
+            <select name="MultipleLines">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+              <option value="No phone service">No phone service</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">3. Profil Client</div>
+        <div class="grid">
+          <div>
+            <label>Genre</label>
+            <select name="gender">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+            </select>
+          </div>
+          <div>
+            <label>Senior Citizen</label>
+            <select name="SeniorCitizen">
+              <option value="0">Non (0)</option>
+              <option value="1">Oui (1)</option>
+            </select>
+          </div>
+          <div>
+            <label>Partenaire</label>
+            <select name="Partner">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div>
+            <label>Personnes à charge</label>
+            <select name="Dependents">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">Analyser le risque de Churn</button>
+      </form>
+
+      <!-- Zone de résultat dynamique -->
+      <section id="resultCard">
+        <div class="result-layout">
+          <img id="resultImg" class="result-icon" src="" alt="Statut" onerror="this.style.display='none'" />
+          <div class="result-info">
+            <h2 id="resultTitle" class="result-title"></h2>
+            <p id="resultDesc" class="result-desc"></p>
+            <div class="gauge-header">
+              <span>Probabilité de résiliation</span>
+              <strong id="resultProba">0%</strong>
+            </div>
+            <div class="gauge-track">
+              <div id="gaugeFill" class="gauge-fill"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Envoi asynchrone vers l'API FastAPI
+    document.getElementById("churnForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Analyse en cours...";
+
+      try {
+        const formData = new FormData(e.target);
+        const payload = Object.fromEntries(formData.entries());
+
+        payload.SeniorCitizen = parseInt(payload.SeniorCitizen);
+        payload.tenure = parseInt(payload.tenure);
+        payload.MonthlyCharges = parseFloat(payload.MonthlyCharges);
+        payload.TotalCharges = parseFloat(payload.TotalCharges);
+
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        const card = document.getElementById("resultCard");
+        const img = document.getElementById("resultImg");
+        const title = document.getElementById("resultTitle");
+        const desc = document.getElementById("resultDesc");
+        const probaEl = document.getElementById("resultProba");
+        const fill = document.getElementById("gaugeFill");
+
+        card.style.display = "block";
+        img.style.display = "block";
+        probaEl.textContent = `${data.churn_probability}%`;
+
+        if (data.churn_prediction === 1) {
+          card.className = "high-risk";
+          img.src = "/static/images/risk.png";
+          title.textContent = "Risque élevé de départ (Churn = Yes)";
+          desc.textContent = "Action recommandée : proposer une offre de fidélisation ou un passage vers un contrat annuel.";
+        } else {
+          card.className = "low-risk";
+          img.src = "/static/images/safe.png";
+          title.textContent = "Client fidèle probable (Churn = No)";
+          desc.textContent = "Faible risque de résiliation détecté sur le profil actuel.";
+        }
+
+        // Animation de la barre de probabilité
+        fill.style.width = "0%";
+        requestAnimationFrame(() => {
+          fill.style.width = `${Math.min(100, Math.max(0, data.churn_probability))}%`;
+        });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Analyser le risque de Churn";
+      }
+    });
+  </script>
+</body>
+</html>
