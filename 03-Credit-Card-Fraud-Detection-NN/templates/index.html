@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FraudNN — Credit Card Fraud Detector</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a31;
+      --card-2: #182240;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(99, 102, 241, 0.16), transparent 45%),
+        radial-gradient(circle at top left, rgba(56, 189, 248, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-ghost {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #07101f;
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 0.96rem;
+      margin-top: 14px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    @media (max-width: 540px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .field input {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: var(--text);
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .result-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .status-img {
+      width: 100%;
+      max-height: 165px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .verdict {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+
+    .verdict-idle {
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .verdict-normal {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--ok);
+    }
+
+    .verdict-fraud {
+      background: rgba(239, 68, 68, 0.18);
+      color: var(--danger);
+    }
+
+    .prob {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 4px 0;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    pre {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <div
+    id="appConfig"
+    data-columns='{{ feature_columns | tojson }}'
+    data-threshold="{{ threshold }}"
+    data-normal-img="{{ url_for('static', filename='images/normal.png') }}"
+    data-fraud-img="{{ url_for('static', filename='images/fraud.png') }}"
+    hidden
+  ></div>
+
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>FraudNN Transaction Inspector</h1>
+        <p>PyTorch Neural Network + StandardScaler inference via Flask</p>
+      </div>
+      <div class="badge" id="thresholdBadge">Threshold: {{ threshold }}</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-title">Transaction Features (30)</div>
+
+        <div class="toolbar">
+          <button type="button" class="btn-ghost" onclick="fillSample('normal')">Sample Normal</button>
+          <button type="button" class="btn-ghost" onclick="fillSample('fraud')">Sample High-Risk</button>
+          <button type="button" class="btn-ghost" onclick="fillSample('zeros')">Reset Zeros</button>
+        </div>
+
+        <form id="predictForm">
+          <div class="features-grid" id="inputsContainer"></div>
+          <button type="submit" class="btn-primary">Analyze Transaction</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Prediction Output</div>
+
+        <div class="result-box">
+          <img id="statusImage" class="status-img" alt="Transaction Status" />
+          <span id="verdictBadge" class="verdict verdict-idle">Waiting for input</span>
+          <div class="prob" id="probValue">--%</div>
+          <div class="meta" id="metaInfo">Run a prediction to inspect fraud score</div>
+        </div>
+
+        <pre id="rawJson">{ "status": "ready" }</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const appConfig = document.getElementById("appConfig");
+    const FEATURE_COLUMNS = JSON.parse(appConfig.dataset.columns);
+    const THRESHOLD = parseFloat(appConfig.dataset.threshold);
+    const NORMAL_IMG = appConfig.dataset.normalImg;
+    const FRAUD_IMG = appConfig.dataset.fraudImg;
+
+    const container = document.getElementById("inputsContainer");
+    const form = document.getElementById("predictForm");
+    const statusImage = document.getElementById("statusImage");
+
+    document.getElementById("thresholdBadge").textContent = `Threshold: ${THRESHOLD}`;
+
+    FEATURE_COLUMNS.forEach((col) => {
+      const div = document.createElement("div");
+      div.className = "field";
+      div.innerHTML = `
+        <label for="${col}">${col}</label>
+        <input id="${col}" name="${col}" type="number" step="any" value="0" required />
+      `;
+      container.appendChild(div);
+    });
+
+    function setValues(valuesMap) {
+      FEATURE_COLUMNS.forEach((col) => {
+        const el = document.getElementById(col);
+        el.value = valuesMap[col] !== undefined ? valuesMap[col] : 0;
+      });
+    }
+
+    function resetResultBox() {
+      statusImage.style.display = "none";
+      statusImage.removeAttribute("src");
+      const verdictBadge = document.getElementById("verdictBadge");
+      verdictBadge.className = "verdict verdict-idle";
+      verdictBadge.textContent = "Waiting for input";
+      document.getElementById("probValue").textContent = "--%";
+      document.getElementById("metaInfo").textContent = "Run a prediction to inspect fraud score";
+      document.getElementById("rawJson").textContent = '{ "status": "ready" }';
+    }
+
+    function fillSample(mode) {
+      resetResultBox();
+      if (mode === "zeros") {
+        setValues({});
+        return;
+      }
+      if (mode === "normal") {
+        setValues({
+          Time: 406,
+          V1: -2.31, V2: 1.95, V3: -1.61, V4: 3.99, V5: -0.52,
+          V6: -1.43, V7: -2.54, V8: 1.39, V9: -2.77, V10: -2.77,
+          V11: 3.20, V12: -2.90, V13: -0.60, V14: -4.29, V15: 0.39,
+          V16: -1.14, V17: -2.83, V18: -0.02, V19: 0.42, V20: 0.13,
+          V21: 0.52, V22: -0.04, V23: -0.44, V24: 0.05, V25: 0.72,
+          V26: 0.39, V27: -0.25, V28: -0.05,
+          Amount: 19.99
+        });
+      } else if (mode === "fraud") {
+        setValues({
+          Time: 12093,
+          V1: -4.64, V2: 3.28, V3: -7.36, V4: 4.58, V5: -3.78,
+          V6: -2.15, V7: -6.34, V8: 2.02, V9: -3.41, V10: -6.12,
+          V11: 4.25, V12: -6.78, V13: 0.15, V14: -8.40, V15: -0.22,
+          V16: -4.90, V17: -7.10, V18: -2.40, V19: 1.05, V20: 0.48,
+          V21: 1.12, V22: -0.35, V23: -0.61, V24: -0.18, V25: 0.29,
+          V26: 0.44, V27: 0.89, V28: 0.31,
+          Amount: 249.00
+        });
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {};
+      FEATURE_COLUMNS.forEach((col) => {
+        payload[col] = parseFloat(document.getElementById(col).value);
+      });
+
+      const verdictBadge = document.getElementById("verdictBadge");
+      const probValue = document.getElementById("probValue");
+      const metaInfo = document.getElementById("metaInfo");
+      const rawJson = document.getElementById("rawJson");
+
+      verdictBadge.className = "verdict verdict-idle";
+      verdictBadge.textContent = "Scoring...";
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        rawJson.textContent = JSON.stringify(data, null, 2);
+
+        if (!res.ok) {
+          statusImage.style.display = "none";
+          verdictBadge.className = "verdict verdict-fraud";
+          verdictBadge.textContent = "Error";
+          probValue.textContent = "--";
+          metaInfo.textContent = data.error || "Request failed";
+          return;
+        }
+
+        const pct = (data.fraud_probability * 100).toFixed(2) + "%";
+        probValue.textContent = pct;
+        metaInfo.textContent = `Threshold: ${data.threshold} | Class: ${data.is_fraud}`;
+
+        if (data.is_fraud === 1) {
+          verdictBadge.className = "verdict verdict-fraud";
+          verdictBadge.textContent = "FRAUD DETECTED";
+          statusImage.src = FRAUD_IMG;
+          statusImage.style.display = "block";
+        } else {
+          verdictBadge.className = "verdict verdict-normal";
+          verdictBadge.textContent = "NORMAL TRANSACTION";
+          statusImage.src = NORMAL_IMG;
+          statusImage.style.display = "block";
+        }
+      } catch (err) {
+        statusImage.style.display = "none";
+        verdictBadge.className = "verdict verdict-fraud";
+        verdictBadge.textContent = "Network Error";
+        rawJson.textContent = String(err);
+      }
+    });
+
+    fillSample("normal");
+  </script>
+</body>
+</html>
